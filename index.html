@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>캐치잇 유기화학 +</title>
-<meta name="claude:search" content="지방족 탄화수소의 이름과 개념을 빈칸 채우기로 연습하는 퀴즈 페이지. 분자 구조를 보고 위치 번호, 치환기, 알케인·알켄·알카인 모체 이름 조각을 골라 이름을 완성한다. 단어 조각을 골라 문장을 완성하는 영어 학습 앱처럼 동작하며 개념 빈칸 문제와 오답 다시 풀기를 포함한다. 두 사람이 같은 순서의 문제를 1분 30초 동안 풀며 콤보 점수로 겨루는 2인 배틀과 속도가 다른 13개 봇과의 대결이 있고, 접속 중인 사람과 자동 매칭되는 랭크전은 승패에 따라 점수가 오르내려 순위와 1~5등급이 정해진다. 코드로 친구와 하는 친선전도 된다.">
+<meta name="claude:search" content="지방족 탄화수소의 이름과 개념을 빈칸 채우기로 연습하는 퀴즈 페이지. 분자 구조를 보고 위치 번호, 치환기, 알케인·알켄·알카인 모체 이름 조각을 골라 이름을 완성한다. 단어 조각을 골라 문장을 완성하는 영어 학습 앱처럼 동작하며 개념 빈칸 문제와 오답 다시 풀기를 포함한다. 두 사람이 같은 순서의 문제를 1분 30초 동안 풀며 콤보 점수로 겨루는 2인 배틀과 속도가 다른 13개 봇과의 대결이 있고, 접속 중인 사람과 자동 매칭되는 랭크전은 승패에 따라 점수가 오르내려 순위와 1~5등급이 정해진다. 코드로 친구와 하는 친선전도 랭크 점수에 반영된다.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap">
 <style>
@@ -1179,7 +1179,7 @@ function bLeave(){clearInterval(B.cd);clearInterval(B.iv);clearInterval(B.seekIv
   (B.un||[]).forEach(f=>{try{f()}catch(e){}});B.un=[];
   const r=B.rm;B.rm=null;if(r){try{r.leave().catch(()=>{})}catch(e){}}
   if(B.state==='seek'||B.state==='matching'||B.rank)bLob({rq:0,mt:0,mtw:null,want:null});
-  B.state='off';B.rd=0;B.rank=false;B.bot=null;document.body.classList.remove('battle');$('#battleView').hidden=true;$('#bHud').hidden=true}
+  B.state='off';B.rd=0;B.rank=false;B.scored=false;B.bot=null;document.body.classList.remove('battle');$('#battleView').hidden=true;$('#bHud').hidden=true}
 function bErr(m){bLeave();bMenu(m)}
 
 /* ---------- 메뉴 ---------- */
@@ -1189,7 +1189,7 @@ function bMenu(msg){B.state='menu';let nick='';try{nick=localStorage.getItem('oc
   <div id="rkCard"></div>
   <div class="bnick"><label for="bNick">닉네임</label><input id="bNick" maxlength="10" placeholder="닉네임" autocomplete="off" aria-describedby="bNickW"><small class="nickw" id="bNickW">⚠ 욕설·비하 등 옳지 않은 닉네임은 제재(삭제·초기화)를 받을 수 있어요.</small></div>
   <div class="modes"><button class="mode" id="bRank"><b>랭크전</b><small id="rkSub">지금 접속한 사람과 자동 매칭</small></button>
-  <button class="mode" id="bMake"><b>친선전 방 만들기</b><small>코드를 친구에게 알려주세요 (점수 없음)</small></button>
+  <button class="mode" id="bMake"><b>친선전 방 만들기</b><small>코드를 친구에게 알려주세요 (랭크 점수 반영)</small></button>
   <div class="mode bjoin"><b>친선전 코드 참가</b><input id="bCode" maxlength="4" placeholder="코드 4자리" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="btn pri" id="bJoin">참가</button></div></div>
   <h3 class="rkh">봇과 대결 <small>봇은 콤보 없이 한 문제에 10점씩, 정해진 속도로 풀어요. 랭크 점수는 바뀌지 않아요.</small></h3>
   <div class="botg">${BOTS.map(b=>`<button class="bot" data-bot="${b.i}"><b>${esc(b.nm)}</b><small>한 문제 ${b.t}초</small></button>`).join('')}</div>
@@ -1215,6 +1215,15 @@ function drawRank(){const c=$('#rkCard');if(!c)return;
   const nb=$('#rkS');if(nb){if(keep!=null)nb.scrollTop=keep;else{const m=nb.querySelector('.rr.me');if(m)nb.scrollTop=m.offsetTop-nb.clientHeight/2}}}
 
 /* ---------- 랭크전: 접속 중인 사람끼리 자동 매칭 ---------- */
+async function bEnsure(nick,id){
+  if(!B.db||!B.uid||B.canW===false)return false;
+  for(let k=0;k<30&&B.ME===undefined;k++){await new Promise(r=>setTimeout(r,200));if(B.jid!==id)return false}
+  if(B.ME===undefined)return false;
+  try{const ref=B.db.doc('players/'+B.uid);
+    if(!B.ME){await ref.set({nm:nick,r:1000,g:0,w:0,l:0,d:0,pend:null,lt:Date.now()});B.ME={nm:nick,r:1000,g:0,w:0,l:0,d:0,pend:null}}
+    else if(B.ME.nm!==nick){await ref.update({nm:nick});B.ME={...B.ME,nm:nick}}
+    if(B.ME.pend){const rs=await bApply('l',num(B.ME.pend.ro)||1000);if(rs)B.pendMsg=`지난 대결에서 중간에 나가서 패배로 처리됐어요 (${rs.d}점).`}
+    return true}catch(e){return false}}
 async function bSeek(){
   const nick=bNickGet();B.nick=nick;
   bView('<h2>연결 중…</h2><p>랭킹 정보를 불러오는 중이에요.</p><button class="btn go" id="bSkCancel">취소</button>');
@@ -1264,10 +1273,11 @@ async function bEnter(code,host,rank){
   await bBoot();
   if(B.jid!==id||B.state!=='joining')return;
   if(!B.room){bMenu('연결할 수 없어요. 인터넷 연결을 확인하고 다시 해 보세요.');return}
+  let scored=!!rank;if(!rank){B.pendMsg='';scored=await bEnsure(nick,id);if(B.jid!==id||B.state!=='joining')return}
   let rm=null;try{rm=await B.room.join('b-'+code.toLowerCase())}catch(e){}
   if(B.jid!==id||B.state!=='joining'){if(rm){try{rm.leave().catch(()=>{})}catch(e){}}return}
   if(!rm){bErr('방에 들어가지 못했어요. 잠시 뒤 다시 해 보세요.');return}
-  Object.assign(B,{rm,code,host,n:10,t:Date.now(),rd:rank?1:0,my:[],lastR:[],gone:false,lostAt:0,state:'lobby',rank:!!rank,opR:null,opF:'',applied:false});
+  Object.assign(B,{rm,code,host,n:10,t:Date.now(),rd:rank?1:0,my:[],lastR:[],gone:false,lostAt:0,state:'lobby',rank:!!rank,scored,opR:null,opF:'',applied:false});
   B.un=[rm.onPeers(bPeers,()=>bErr('연결이 끊겼어요.'))];
   bSet({b:1,nm:nick,t:B.t,rd:B.rd,h:host?1:0,n:10,r:[]});
   if(rank){clearTimeout(B.matchTO);B.matchTO=setTimeout(()=>{if(B.state==='lobby'&&B.rank&&!bState().opp)bErr('상대와 연결하지 못했어요. 다시 찾아보세요.')},15000)}
@@ -1285,8 +1295,8 @@ function bLobby(){const st=bState();
     <div id="bCd" class="bcd">${B.cd?B.cdN+'…':''}</div><p class="sub2" style="text-align:center">잠시 뒤 1분 30초 배틀이 시작돼요. 시작한 뒤에 나가면 패배로 처리돼요.</p><button class="btn go" id="bExit">취소</button>`);return}
   const row=(nm,rd,me)=>`<div class="bp${rd?' rd':''}"><b>${esc(nm)}${me?' <small>(나)</small>':''}</b><span>${rd?'준비 완료':'대기 중'}</span></div>`;
   bView(`<h2>방 코드 <span class="bcode">${esc(B.code)}</span></h2>
-  <p>친구도 이 페이지를 열고 <b>2인 배틀 → 친선전 코드 참가</b>에 이 코드를 입력하면 돼요. 둘 다 준비를 누르면 시작해요. (점수 없는 친선전)</p>
-  <div class="bps">${row(B.nick,B.rd===1,true)}${o?row(bNm(o),o.presence.rd===1,false):'<div class="bp wait"><b>상대를 기다리는 중…</b></div>'}</div>
+  <p>친구도 이 페이지를 열고 <b>2인 배틀 → 친선전 코드 참가</b>에 이 코드를 입력하면 돼요. 둘 다 준비를 누르면 시작해요. (랭크 점수가 바뀌어요. 시작한 뒤 나가면 패배예요)</p>
+  ${B.pendMsg?`<div class="warn"><b>!</b> ${esc(B.pendMsg)}</div>`:''}<div class="bps">${row(B.nick,B.rd===1,true)}${o?row(bNm(o),o.presence.rd===1,false):'<div class="bp wait"><b>상대를 기다리는 중…</b></div>'}</div>
     <div id="bCd" class="bcd">${B.cd?B.cdN+'…':''}</div>
   <button class="btn pri go" id="bReady"${o?'':' disabled'}>${B.rd?'준비 취소':'준비'}</button>
   <button class="btn go" id="bExit">나가기</button>`)}
@@ -1302,7 +1312,7 @@ function bLaunch(){if(B.state!=='lobby')return;const st=bState(),o=st.opp;
   clearTimeout(B.matchTO);B.matchTO=null;bOppFetch(o);
   if(B.bot){const r=mulberry32(seedOf(B.code));B.botT=Array.from({length:80},()=>B.bot.t*1000*(0.8+0.4*r()))}
   Object.assign(B,{state:'play',my:[],oppNm:B.bot?B.bot.nm:bNm(o),oppS:null,gone:false,lostAt:0,pre:0,sc:0,cb:0,mcb:0,ok:0,tried:0,endAt:Date.now()+BT,adv:null,applied:false});
-  if(B.rank&&B.db&&B.uid){try{B.db.doc('players/'+B.uid).update({pend:{ro:B.opR||1000,t:Date.now(),m:B.code}}).catch(()=>{})}catch(e){}}
+  if(B.scored&&B.db&&B.uid){try{B.db.doc('players/'+B.uid).update({pend:{ro:B.opR||1000,t:Date.now(),m:B.code}}).catch(()=>{})}catch(e){}}
   $('#battleView').hidden=true;document.body.classList.add('battle');
   start(bList(B.code),'battle');
   $('#stat').hidden=true;$('#barWrap').hidden=true;
@@ -1357,10 +1367,10 @@ function bEnd(){if(B.state==='end')return;B.state='end';clearInterval(B.iv);B.iv
   <div class="bh big"><div class="bs me"><small>${esc(B.nick)} (나)</small><b>${m}</b><i>${B.ok}문제</i></div><div class="bvs">VS</div><div class="bs op"><small>${nm}</small><b>${o}</b><i>${O.ok}문제</i></div></div>
   <div class="tug" style="margin:12px 0 4px"><i style="width:${m+o?m/(m+o)*100:50}%"></i></div>
   <p class="sub2">나: ${B.tried}문제 중 ${B.ok}개 정답 · 최대 ${B.mcb}콤보</p>
-  ${B.rank?'<div class="feed bres" id="rkRes"><b>랭크 점수 반영 중…</b></div>':''}
+  ${B.scored?'<div class="feed bres" id="rkRes"><b>랭크 점수 반영 중…</b></div>':''}
   <div class="modes" style="margin-top:14px"><button class="mode" id="bAgain"><b>${B.rank?'랭크전 다시':B.bot?'같은 봇과 다시':'다시 배틀'}</b><small>${B.rank?'바로 새 상대 찾기':B.bot?esc(B.bot.nm):'새 방 만들기·참가'}</small></button><button class="mode" id="bHome2"><b>처음으로</b><small>메뉴로</small></button></div>`;
   window.scrollTo(0,0);
-  if(B.rank&&!B.applied){B.applied=true;
+  if(B.scored&&!B.applied){B.applied=true;
     bApply(res,B.opR||1000).then(rs=>{const e=$('#rkRes');if(!e)return;
       if(!rs){e.innerHTML='<b>점수를 반영하지 못했어요.</b>';return}
       const gb=rs.before.grade,ga=rs.after.grade;
@@ -1378,7 +1388,7 @@ document.addEventListener('click',e=>{if(B.state!=='play'||!e.target.closest('#b
   if(checked&&!B.my[qi]){B.my[qi]=1;const ok=score>B.pre;bScore(ok);bSched(ok?600:1400)}});
 
 function bBotGo(i){const bt=BOTS[i];if(!bt)return;const nick=bNickGet();bLeave();bBoot();
-  Object.assign(B,{bot:bt,rank:false,nick,code:bNewCode(),state:'lobby',rd:1,host:true});
+  Object.assign(B,{bot:bt,rank:false,scored:false,nick,code:bNewCode(),state:'lobby',rd:1,host:true});
   bView(`<h2>${esc(bt.nm)}와 대결</h2><p>한 문제에 약 ${bt.t}초씩 푸는 봇이에요. 1분 30초 동안 더 높은 점수를 내면 이겨요.</p><div class="bcd" id="bCd">3…</div><button class="btn go" id="bExit">취소</button>`);
   B.cdN=3;clearInterval(B.cd);B.cd=setInterval(()=>{B.cdN--;if(B.state!=='lobby'||!B.bot){clearInterval(B.cd);B.cd=null;return}
     if(B.cdN<=0){clearInterval(B.cd);B.cd=null;bLaunch()}else{const e=$('#bCd');if(e)e.textContent=B.cdN+'…'}},1000)}
